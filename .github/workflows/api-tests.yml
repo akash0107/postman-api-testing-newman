@@ -1,0 +1,89 @@
+name: API tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Nightly at 03:00 UTC against the public instance, to catch drift in the live API.
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hermetic:
+    # Every push runs against a private copy of the API started inside the job:
+    # no shared data, no rate limits, no surprises from other people's test runs.
+    name: Newman vs. local API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the API under test
+        uses: actions/checkout@v4
+        with:
+          repository: mwinteringham/restful-booker
+          path: sut
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Start Restful Booker on :3001
+        working-directory: sut
+        run: |
+          npm ci --omit=dev
+          nohup npm start > ../sut.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf -o /dev/null http://localhost:3001/ping -X GET -w '%{http_code}' | grep -q 201 && exit 0
+            sleep 1
+          done
+          echo "API did not start"; cat ../sut.log; exit 1
+
+      - run: npm ci
+
+      - name: Full collection
+        run: npm run test:local
+
+      - name: Data-driven run (6 guests from data/bookings.csv)
+        run: npm run test:data
+
+      - name: Job summary
+        if: ${{ !cancelled() }}
+        run: npm run summary
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-reports
+          path: reports/
+          retention-days: 14
+
+  public:
+    name: Newman vs. public API
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:public
+      - name: Job summary
+        if: ${{ !cancelled() }}
+        run: npm run summary
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: newman-reports-public
+          path: reports/
+          retention-days: 14

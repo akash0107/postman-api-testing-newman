@@ -1,0 +1,22 @@
+{
+  "name": "postman-api-testing-newman",
+  "version": "1.0.0",
+  "description": "Postman API test suite for Restful Booker, run headless with Newman in GitHub Actions",
+  "private": true,
+  "license": "MIT",
+  "author": "Akash Debnath",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "npm run test:local",
+    "test:local": "newman run collections/restful-booker.postman_collection.json -e environments/local.postman_environment.json -r cli,htmlextra,junit,json --reporter-htmlextra-export reports/report.html --reporter-htmlextra-title \"Restful Booker API tests\" --reporter-junit-export reports/junit.xml --reporter-json-export reports/run.json",
+    "test:public": "newman run collections/restful-booker.postman_collection.json -e environments/public.postman_environment.json -r cli,htmlextra,junit,json --reporter-htmlextra-export reports/report.html --reporter-htmlextra-title \"Restful Booker API tests (public)\" --reporter-junit-export reports/junit.xml --reporter-json-export reports/run.json",
+    "test:data": "newman run collections/restful-booker.postman_collection.json -e environments/local.postman_environment.json --folder \"02 Auth\" --folder \"05 Data-driven bookings\" -d data/bookings.csv -r cli,htmlextra --reporter-htmlextra-export reports/data-driven.html",
+    "summary": "node scripts/summary.mjs reports/run.json"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}

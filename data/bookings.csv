@@ -1,0 +1,7 @@
+case,firstname,lastname,totalprice,depositpaid,nights,additionalneeds
+typical stay,Priya,Sharma,450,true,3,Breakfast
+no deposit,Rahul,Verma,220,false,2,None
+free stay (zero price),Ananya,Iyer,0,true,1,Complimentary upgrade
+accented names,Zoë,Ünal,310,true,4,Vegan meals
+long stay,Kenji,Watanabe,2999,true,28,Weekly housekeeping
+single-letter names,A,B,99,false,1,
